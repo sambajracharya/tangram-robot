@@ -2,28 +2,56 @@
 
 **Fall 2025 · First semester of freshman year at UIUC**
 
-An Xbox controller lets an operator drive the robot in any direction to move oversized tangram pieces. I worked on the internal wiring as part of the VEX Robotics Mechanical R&D team at UIUC.
+**Sam Bajracharya** · ME 199 · VEX Robotics Mechanical R&D · Tangram subteam led by Josh Kim
 
-**Sam Bajracharya** · ME 199 · Tangram subteam led by Josh Kim
+Our robot uses an Xbox controller to move oversized tangram pieces. Its omnidirectional drive lets the operator slide sideways to line up with a piece while keeping the chassis pointed in the same direction.
 
-[Read the original ME 199 report](<ME 199 Final Report.pdf>)
+I helped shorten and solder wiring inside the chassis. Our team also drew a revised power circuit in Fritzing with a battery-side fuse and a manual power switch. We completed the wiring cleanup in Fall 2025 and planned the power circuit installation for the following semester.
 
-## Wiring cleanup
+## How the six motors are wired
 
-The original layout showed several places where we could shorten or combine wire runs. After learning to solder, I helped rework the connections inside the chassis to free up space. The interior photo shows the work in progress. We continued trimming and soldering after it was taken.
+The original diagram shows a Raspberry Pi 4 Model B connected to three L298N dual H-bridge motor drivers. Each driver controls two DC motors. The Pi sends low-current control signals through its GPIO pins, and the drivers switch power from the 12 V supplies to the motors.
 
-| My first soldered wire | Inside the chassis during cleanup |
+![Original wiring diagram showing the Raspberry Pi, three L298N drivers, six DC motors and three 12 V supplies](images/original-wiring.png)
+
+### Tracing one motor pair
+
+Motor Driver 1 shows the pattern repeated across all three boards.
+
+| Channel | Enable pin | Direction inputs | Driver outputs | Motor |
+| --- | --- | --- | --- | --- |
+| A | ENA | IN1, IN2 | OUT1, OUT2 | 1.1 |
+| B | ENB | IN3, IN4 | OUT3, OUT4 | 1.2 |
+
+With channel A enabled, setting IN1 high and IN2 low applies one polarity across Motor 1.1. Swapping those input levels reverses the polarity, so the motor turns the other way. Channel B has its own inputs, which lets Motor 1.2 turn independently.
+
+That adds up to **18 control connections** across the three drivers, before counting the motor leads and power wiring. The diagram also shows a common ground, which gives the Pi and the drivers a shared reference for interpreting high and low signals.
+
+## Reworking the wiring inside the chassis
+
+The schematic separates the three driver circuits neatly. Inside the robot, the wires converge around the electronics in the center of the frame. Extra length from several runs can form a bundle that covers the boards and makes individual connections hard to follow.
+
+I learned to solder on a single wire before working on the robot. We used the original diagram to identify runs we could shorten or combine, then trimmed excess wire and soldered the connections in stages. The goal was to free up space while preserving the individual control paths to each motor driver.
+
+| My first soldered wire | Chassis during the wiring cleanup |
 | --- | --- |
-| <img src="images/first-solder.png" width="250" alt="Hand holding the first soldered wire"> | <img src="images/robot-interior.jpg" width="250" alt="Wiring inside the robot frame"> |
+| <img src="images/first-solder.png" width="250" alt="My first soldered wire"> | <img src="images/robot-interior.jpg" width="250" alt="Motor wiring converging at the boards inside the chassis"> |
 
-### Original wiring diagram
-
-![Original robot wiring](images/original-wiring.png)
+The chassis photo shows an intermediate stage. We shortened and soldered additional runs after this photo to open up more space around the boards.
 
 ## Proposed power circuit
 
-Our team drew a revised circuit in Fritzing with a power switch and a fuse near the battery. The design goal was to interrupt excessive current during a fault and minimize the length of unprotected wiring between the battery and fuse.
+In Fritzing, we added two components to the battery supply path. Each addresses a different situation.
 
-![Proposed fuse and switch schematic in Fritzing](images/proposed-wiring.jpg)
+| Component | Purpose |
+| --- | --- |
+| Fuse near the battery | Interrupts the circuit if current exceeds the fuse’s time–current limits, such as during a short circuit. |
+| Manual power switch | Lets the operator disconnect the supply during normal operation without unplugging the battery. |
 
-At the time of the report, installation was planned for the following semester. The report includes the schematic screenshot without an editable Fritzing file, firmware, or test results.
+![Fritzing schematic of the proposed power circuit with a fuse and switch](images/proposed-wiring.jpg)
+
+**Why fuse placement matters.** If a battery lead shorts to the return path before it reaches the fuse, the fault current bypasses the fuse entirely. Placing the fuse close to the battery reduces the length of wire exposed to that risk.
+
+Fuse sizing also matters. A motor can briefly draw extra current as it starts. A suitable fuse needs to tolerate that short surge while still protecting the wiring during a sustained overload.
+
+[Motor driver reference · STMicroelectronics L298 datasheet, Table 5](https://www.st.com/resource/en/datasheet/l298.pdf)
